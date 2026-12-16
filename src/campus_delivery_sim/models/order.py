@@ -1,17 +1,17 @@
-"""来店注文・配達注文と、実際に発生したイベント時刻。"""
-from dataclasses import dataclass
-from typing import Literal
+"""配達需要と注文の割り当て状態。"""
+
+from dataclasses import dataclass, field
+
+
+@dataclass(frozen=True)
+class DeliveryRequest:
+    id: str
+    at: float
+    destination: str
 
 
 @dataclass
-class Order:
+class DeliveryOrder:
     id: str
-    store_id: str
-    kind: Literal["delivery", "personal"]
-    ordered_at: float
-    destination_id: str | None = None
-    courier_id: str | None = None
-    preparation_started_at: float | None = None
-    ready_at: float | None = None
-    picked_up_at: float | None = None
-    delivered_at: float | None = None
+    destination_area_id: str | None = None
+    assigned_courier_id: str | None = field(default=None, init=False)

@@ -1,40 +1,59 @@
-"""JSON 条件で実行し、集計と注文・来店者の記録を出力する CLI。"""
+"""設定を読み込み、単独または比較シナリオの集計をJSONで出力する。"""
+
 import argparse
-import csv
-from dataclasses import asdict, fields
 import json
+from dataclasses import asdict, replace
 from pathlib import Path
-from campus_delivery_sim.analysis.metrics import summarize
-from campus_delivery_sim.config import SimulationConfig
-from campus_delivery_sim.models.courier import Courier
-from campus_delivery_sim.models.order import Order
-from campus_delivery_sim.simulation.engine import run_simulation
+
+from .analysis.metrics import summarize
+from .config import load_scenario
+from .simulation.arrivals import generate_inputs
+from .simulation.engine import simulate
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="大学内フードデリバリーのシミュレーション")
-    parser.add_argument("--config", type=Path, help="JSON 条件ファイル。省略時は初期設定")
-    parser.add_argument("--output", type=Path, help="結果の出力ディレクトリ")
+    parser = argparse.ArgumentParser(description="学内のついで配達をシミュレーションします")
+    parser.add_argument("--config", type=Path, required=True, help="TOMLシナリオのパス")
+    parser.add_argument("--mode", choices=("baseline", "with-passersby", "compare"), default="compare")
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--extra-time-minutes", type=float, nargs="+", help="許容追加時間（分）")
+    parser.add_argument("--animation", type=Path, metavar="PATH.gif", help="全通行人の移動をGIFに出力")
     args = parser.parse_args()
+    if args.mode == "baseline" and args.extra_time_minutes is not None:
+        parser.error("--extra-time-minutes は with-passersby と compare で使えます")
+    if args.animation is not None:
+        if args.mode != "with-passersby" or len(args.extra_time_minutes or []) > 1:
+            parser.error("--animation は with-passersby の単独実行で使えます")
+        if args.animation.suffix.lower() != ".gif":
+            parser.error("--animation の出力先の拡張子は .gif にしてください")
+
     try:
-        config = SimulationConfig.from_json(args.config) if args.config else SimulationConfig()
-    except (OSError, ValueError, TypeError, AttributeError) as exc:
-        parser.error(f"設定を読み込めません: {exc}")
-    result = run_simulation(config)
-    summary = summarize(result)
-    rendered = json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False)
-    if args.output:
-        args.output.mkdir(parents=True, exist_ok=True)
-        (args.output / "summary.json").write_text(rendered + "\n", encoding="utf-8")
-        (args.output / "config.json").write_text(
-            json.dumps(asdict(config), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        for name, model, records in (("orders", Order, result.orders.values()),
-                                      ("visitors", Courier, result.couriers.values())):
-            with (args.output / f"{name}.csv").open("w", newline="", encoding="utf-8") as handle:
-                writer = csv.DictWriter(handle, fieldnames=[f.name for f in fields(model)])
-                writer.writeheader()
-                writer.writerows(asdict(record) for record in records)
-    print(rendered)
+        config = load_scenario(args.config)
+        inputs = generate_inputs(config, args.seed)
+        results = []
+        if args.mode in ("baseline", "compare"):
+            baseline = simulate(config, inputs, "baseline", args.seed)
+            results.append({"mode": "baseline", **asdict(summarize(baseline))})
+        if args.mode in ("with-passersby", "compare"):
+            limits = args.extra_time_minutes
+            if limits is None:
+                limits = [2, 5, 10] if args.mode == "compare" else [config.extra_time_limit_minutes]
+            for limit in limits:
+                scenario = replace(config, extra_time_limit_minutes=limit)
+                result = simulate(scenario, inputs, "with-passersby", args.seed)
+                if args.animation is not None:
+                    from .analysis.animation import save_passerby_animation
+
+                    save_passerby_animation(scenario, inputs, result, args.animation)
+                results.append({
+                    "mode": "with-passersby",
+                    "extra_time_limit_minutes": limit,
+                    **asdict(summarize(result)),
+                })
+    except (OSError, KeyError, TypeError, ValueError, ImportError) as error:
+        parser.error(str(error))
+
+    print(json.dumps({"seed": args.seed, "end_minute": config.end_minute, "results": results}, indent=2))
 
 
 if __name__ == "__main__":

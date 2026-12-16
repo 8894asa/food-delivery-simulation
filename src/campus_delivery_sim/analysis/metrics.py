@@ -1,44 +1,57 @@
-"""配達時間は完了済み配達注文を対象に集計し、未配達数も併記する。"""
-import math
-from campus_delivery_sim.simulation.engine import SimulationResult
+"""観測終了時点の配達時間・未配達・配達者種別の集計。"""
+
+from dataclasses import dataclass
+from statistics import fmean, median, quantiles
+
+from ..simulation.engine import SimulationResult
 
 
-def mean(values: list[float]) -> float | None:
-    return sum(values) / len(values) if values else None
+@dataclass(frozen=True)
+class DeliveryMetrics:
+    delivery_orders: int
+    visitor_orders: int
+    completed_deliveries: int
+    undelivered_rate: float | None
+    waiting_for_courier_at_end: int
+    completed_by_visitors: int
+    completed_by_passersby: int
+    mean_delivery_minutes: float | None
+    median_delivery_minutes: float | None
+    p90_delivery_minutes: float | None
 
 
-def percentile(values: list[float], fraction: float) -> float | None:
-    """昇順の順位を切り上げる nearest-rank 法。"""
-    return sorted(values)[max(0, math.ceil(len(values) * fraction) - 1)] if values else None
+def summarize(result: SimulationResult) -> DeliveryMetrics:
+    times = []
+    visitors = 0
+    passersby = 0
+    waiting = 0
+    for state in result.orders:
+        plan = state.delivery
+        if plan is None:
+            waiting += state.ready_at <= result.end_minute
+        elif plan.delivered_at <= result.end_minute:
+            times.append(plan.delivered_at - state.request.at)
+            if plan.courier_kind == "visitor":
+                visitors += 1
+            else:
+                passersby += 1
 
+    total = len(result.orders)
+    completed = len(times)
+    if completed > 1:
+        p90 = quantiles(times, n=10, method="inclusive")[8]
+    else:
+        p90 = times[0] if times else None
 
-def summarize(result: SimulationResult) -> dict:
-    deliveries = [o for o in result.orders.values() if o.kind == "delivery"]
-    completed = [o for o in deliveries if o.delivered_at is not None]
-    pending = [o for o in deliveries if o.delivered_at is None]
-    durations = [o.delivered_at - o.ordered_at for o in completed]
-    return {
-        "duration_minutes": result.config.duration_minutes,
-        "seed": result.config.seed,
-        "delivery_orders": len(deliveries),
-        "personal_orders": len(result.orders) - len(deliveries),
-        "participating_visitors": sum(c.participates for c in result.couriers.values()),
-        "completed_deliveries": len(completed),
-        "undelivered_orders": len(pending),
-        "undelivered_rate": len(pending) / len(deliveries) if deliveries else None,
-        "pending_by_stage": {
-            "queued": sum(o.preparation_started_at is None for o in pending),
-            "preparing": sum(o.preparation_started_at is not None and o.ready_at is None for o in pending),
-            "awaiting_courier": sum(o.ready_at is not None and o.picked_up_at is None for o in pending),
-            "in_transit": sum(o.picked_up_at is not None for o in pending),
-        },
-        "completed_delivery_minutes": {
-            "mean": mean(durations),
-            "p90": percentile(durations, 0.9),
-            "max": max(durations) if durations else None,
-            "mean_queue_wait": mean([o.preparation_started_at - o.ordered_at for o in completed]),
-            "mean_preparation": mean([o.ready_at - o.preparation_started_at for o in completed]),
-            "mean_courier_wait": mean([o.picked_up_at - o.ready_at for o in completed]),
-            "mean_outbound_travel": mean([o.delivered_at - o.picked_up_at for o in completed]),
-        },
-    }
+    return DeliveryMetrics(
+        delivery_orders=total,
+        visitor_orders=result.visitor_orders,
+        completed_deliveries=completed,
+        undelivered_rate=(total - completed) / total if total else None,
+        waiting_for_courier_at_end=waiting,
+        completed_by_visitors=visitors,
+        completed_by_passersby=passersby,
+        mean_delivery_minutes=fmean(times) if times else None,
+        median_delivery_minutes=median(times) if times else None,
+        p90_delivery_minutes=p90,
+    )

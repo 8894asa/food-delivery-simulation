@@ -1,0 +1,54 @@
+# 学内の実測値がないため、交通量、所要時間、引受率などは比較用の仮定。
+# 120分で注文・来店の受付を終了し、通行は直前と同じ条件で150分まで続く。
+store_location = "store"
+passage_location = "path"
+end_minute = 150
+cooking_orders_per_hour = 30
+extra_time_limit_minutes = 5
+acceptance_probability = 0.5
+pickup_minutes = 0.5
+dropoff_minutes = 0.5
+baseline_participation_probability = 0.5
+baseline_delivery_minutes = 7.5
+
+[area_matching]
+enforce_area_match = true
+cross_area_courier_rate = 0.0
+
+[campus]
+# 徒歩で双方向に通れる経路。3番目の値は分。
+links = [
+    ["store", "path", 0.5],
+    ["path", "north", 3.0],
+    ["path", "east", 3.0],
+    ["path", "south", 5.0],
+    ["north", "east", 4.0],
+    ["east", "south", 4.5],
+]
+
+[campus.areas]
+store = "central"
+path = "central"
+north = "main"
+east = "main"
+south = "south"
+
+[[periods]]
+start_minute = 0
+end_minute = 60
+delivery_orders_per_hour = 10
+visitors_per_hour = 14
+passersby_per_hour = 45
+delivery_destinations = { north = 3, east = 2, south = 1 }
+visitor_destinations = { north = 3, east = 2, south = 1 }
+passerby_destinations = { north = 4, east = 2, south = 1 }
+
+[[periods]]
+start_minute = 60
+end_minute = 120
+delivery_orders_per_hour = 12
+visitors_per_hour = 18
+passersby_per_hour = 90
+delivery_destinations = { north = 2, east = 2, south = 3 }
+visitor_destinations = { north = 1, east = 2, south = 3 }
+passerby_destinations = { north = 1, east = 2, south = 4 }
