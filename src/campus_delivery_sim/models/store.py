@@ -1,12 +1,14 @@
-"""店舗ごとの共通FIFOキューと完成済み配達注文。"""
-from collections import deque
+"""1店舗の調理キュー。"""
+
 from dataclasses import dataclass, field
-from campus_delivery_sim.config import StoreConfig
 
 
 @dataclass
-class Store:
-    config: StoreConfig
-    queue: deque[str] = field(default_factory=deque)
-    ready_deliveries: deque[str] = field(default_factory=deque)
-    current_order_id: str | None = None
+class Kitchen:
+    orders_per_hour: float
+    available_at: float = field(default=0.0, init=False)
+
+    def enqueue(self, ordered_at: float) -> float:
+        """来店注文と配達注文を同じ先着順で調理し、調理完了時刻を返す。"""
+        self.available_at = max(ordered_at, self.available_at) + 60 / self.orders_per_hour
+        return self.available_at

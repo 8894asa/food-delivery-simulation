@@ -1,0 +1,64 @@
+# 発生率・店の場所・受渡地点・徒歩経路・調理能力は --config 側。
+# 以下はすべて比較用の仮定。バーガーキングの店舗・契約・実測値は前提としない。
+store_name = "学内バーガー店（バーガーキングを想定した仮想店舗）"
+visitor_order_minutes = 4
+extra_time_limit_minutes = 12
+deadline_after_request_minutes = 15
+deadline_at_minute = 120
+peak_start_minute = 60
+peak_end_minute = 120
+fees_yen = [200, 250, 300]
+rewards_yen = [150, 120, 180]
+
+[visitor]
+willingness = 0.5
+availability = 0.7
+acceptance = 0.5
+
+# 料金に反応する潜在需要を試す場合は倍率を指定する。
+# [demand_by_fee]
+# "200" = 1.2
+# "250" = 1
+# "300" = 0.8
+
+# 報酬と予想追加時間に反応する承諾を試す場合は [上限分, 条件付き承諾率] を指定する。
+# [acceptance_by_reward."150"]
+# visitor = [[5, 0.6], [12, 0.3]]
+
+[[profiles]]
+name = "standard"
+
+[[profiles]]
+name = "low-participation"
+willingness_multiplier = 0.4
+
+[[profiles]]
+name = "lunch-concentration"
+period_demand_multipliers = [0.4, 1.5]
+
+[[profiles]]
+name = "high-demand"
+demand_multiplier = 2
+
+[[profiles]]
+name = "higher-participation"
+willingness_multiplier = 1.5
+availability_multiplier = 1.3
+
+[[profiles]]
+name = "higher-participation-high-demand"
+willingness_multiplier = 1.5
+availability_multiplier = 1.3
+demand_multiplier = 2
+
+[finance]
+product_yen = 600
+business_days = 20
+card_rate = 0.036
+monthly_payees = [20, 10, 40]
+monthly_yen_per_payee = 200
+payout_fixed_yen = 250
+payout_rate = 0.0025
+server_yen = 3000
+maintenance_yen = [0, 20000]
+settlements = ["fee-only", "including-product"]

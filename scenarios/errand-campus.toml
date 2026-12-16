@@ -1,0 +1,32 @@
+store_location = "store"
+passage_location = "store"
+end_minute = 150
+cooking_orders_per_hour = 30
+pickup_minutes = 0.5
+dropoff_minutes = 0.5
+
+[campus]
+# 双方向の徒歩時間（分）。店舗から受渡地点までは合計10分。
+links = [
+    ["store", "handoff", 10.0],
+]
+
+[campus.areas]
+store = "campus"
+handoff = "campus"
+
+[[periods]]
+start_minute = 0
+end_minute = 60
+delivery_orders_per_hour = 10
+visitors_per_hour = 14
+delivery_destinations = { handoff = 1 }
+visitor_destinations = { handoff = 1 }
+
+[[periods]]
+start_minute = 60
+end_minute = 120
+delivery_orders_per_hour = 12
+visitors_per_hour = 18
+delivery_destinations = { handoff = 1 }
+visitor_destinations = { handoff = 1 }
