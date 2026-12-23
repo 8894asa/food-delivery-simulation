@@ -2,14 +2,37 @@
 
 学内を移動する人が、本来の行き先へ向かうついでに料理を届ける単店舗のシミュレーションです。来店者モデルと、来店者・通行人を対象とするモデルを、同じ注文需要と店舗条件で比較できます。
 
+## ディレクトリ構成
+
+| 場所 | 内容 |
+| --- | --- |
+| [scenarios/](scenarios/) | 需要、徒歩経路、料金などの入力設定 |
+| [src/campus_delivery_sim/](src/campus_delivery_sim/) | `models/` にデータ型、`simulation/` に配達モデル、`analysis/` に分析と描画 |
+| [tests/](tests/) | シミュレーションと集計のテスト |
+| [docs/results/](docs/results/) | モデル別に整理した共有用の報告書・集計 |
+| `outputs/` | ローカルで再実行した結果 |
+
+実行結果はローカル日付と連番で保存されます。同じ日の2回目は `002/` です。描画コマンドは対応する最新の実行フォルダに図を追加します。元の保存先を指定して実行する方法も使えます。整理前のローカル出力は `outputs/legacy/` にあります。
+
+```text
+outputs/
+  YYYY-MM-DD/
+    001/
+      report.pdf    # 徒歩配達の報告書
+      tables/       # CSV
+      charts/       # グラフ
+    002/
+      study.json    # 通行量の比較
+```
+
 ## 自由参加型の徒歩配達
 
 神戸大学のバーガーキングを起点に、六甲台第1・六甲台第2・鶴甲第1へ届ける自由参加型の配達員を分析しました。10:00〜18:00に受け付け、18:30まで配達を観測します。既定の206条件を各300日、独立15営業月として比較しました。
 
 - [日本語報告書（PDF）](docs/results/volunteer/report.pdf) · [グラフ9点](docs/results/volunteer/charts) · [実測データの取得項目](docs/results/volunteer/measurements.md)
-- [シナリオ全体・成立判定](docs/results/volunteer/summary.csv) · [30分別](docs/results/volunteer/30min.csv) · [キャンパス別](docs/results/volunteer/campus.csv)
-- [試行日別](docs/results/volunteer/daily.csv) · [月別収支](docs/results/volunteer/monthly.csv) · [決済・保守条件別の収支](docs/results/volunteer/finance-summary.csv)
-- [配達員の月次分布](docs/results/volunteer/participants-monthly.csv) · [配達員の拘束と時間換算報酬](docs/results/volunteer/courier-burden.csv) · [所要時間の度数分布](docs/results/volunteer/duration-histogram.csv) · [4日分の売上レベルと重み](docs/results/volunteer/sales-weights.csv)
+- [シナリオ全体・成立判定](docs/results/volunteer/tables/summary.csv) · [30分別](docs/results/volunteer/tables/30min.csv) · [キャンパス別](docs/results/volunteer/tables/campus.csv)
+- [試行日別](docs/results/volunteer/tables/daily.csv) · [月別収支](docs/results/volunteer/tables/monthly.csv) · [決済・保守条件別の収支](docs/results/volunteer/tables/finance-summary.csv)
+- [配達員の月次分布](docs/results/volunteer/tables/participants-monthly.csv) · [配達員の拘束と時間換算報酬](docs/results/volunteer/tables/courier-burden.csv) · [所要時間の度数分布](docs/results/volunteer/tables/duration-histogram.csv) · [4日分の売上レベルと重み](docs/results/volunteer/tables/sales-weights.csv)
 
 提供された店舗からの徒歩時間は **六甲台第2 7分、鶴甲第1 14分、六甲台第1 18分** です。往路に適用し、復路と地点間は設定ファイルの仮定を使っています。
 
@@ -33,7 +56,7 @@ python -m campus_delivery_sim.analysis.volunteer_report
 python -m unittest discover -s tests -q
 ```
 
-試行日数は営業月の長さ（既定20日）の倍数です。既定の出力先は `docs/results/volunteer` です。別の出力先はシミュレーション側で `--output-dir`、報告書側で `--results` を指定します。日本語フォントが自動で見つからない環境では、報告書のコマンドに `--font /path/to/japanese-font.ttf` を指定します。掲載版は HackGen を使用しました。
+試行日数は営業月の長さ（既定20日）の倍数です。試行を実行すると `outputs/YYYY-MM-DD/001/` のような保存先が表示されます。報告書コマンドは最新の徒歩配達結果を読み込み、同じフォルダにPDFとグラフを保存します。過去の実行を指定する場合は `--results`、試行の保存先を指定する場合は `--output-dir` を使います。日本語フォントが自動で見つからない環境では、報告書のコマンドに `--font /path/to/japanese-font.ttf` を指定します。掲載版は HackGen を使用しました。
 
 ### 設定と分析の読み方
 
@@ -48,9 +71,9 @@ python -m unittest discover -s tests -q
 
 ## 分析結果
 
-- 通行量と注文時間帯別の待ち時間の試算。[ついで配達の報告書（PDF）](docs/results/campus-delivery-study.pdf)
-- 来店者だけが食事を購入して届ける条件で、料金と報酬の組み合わせを各300日分試算。[おつかいの報告書（PDF）](docs/results/errand-simulation-report.pdf)／[集計データ（JSON）](docs/results/errand-visitors-only.json)／[感度分析（CSV）](docs/results/errand-scenario-comparison.csv)
-- 来店者と通行人の両方を候補とした100日分の初期試算。[結果の概要](campus-delivery-summary.md)
+- 通行量と注文時間帯別の待ち時間の試算。[ついで配達の報告書（PDF）](docs/results/campus/campus-delivery-study.pdf)
+- 来店者だけが食事を購入して届ける条件で、料金と報酬の組み合わせを各300日分試算。[おつかいの報告書（PDF）](docs/results/errand/errand-simulation-report.pdf)／[集計データ（JSON）](docs/results/errand/errand-visitors-only.json)／[感度分析（CSV）](docs/results/errand/errand-scenario-comparison.csv)
+- 来店者と通行人の両方を候補とした100日分の初期試算。[結果の概要](docs/results/errand/initial-summary.md)
 
 ## モデルの前提
 
@@ -142,7 +165,7 @@ PYTHONPATH=src python3.11 -m unittest discover -s tests -v
 python3.11 -m venv .venv
 .venv/bin/python -m pip install '.[animation]'
 .venv/bin/python -m campus_delivery_sim --config scenarios/campus.toml \
-  --mode with-passersby --seed 42 --animation outputs/passersby.gif
+  --mode with-passersby --seed 42 --animation
 ```
 
 - **上の件数**は、その時点で各段階にある配達注文の件数です。店舗の調理負荷が分かるよう、調理待ち・調理中の来店者本人の注文も別に表示します。画面下部には来店者・通行人別の配達完了件数を表示します。
@@ -161,7 +184,7 @@ python3.11 -m venv .venv
 .venv/bin/python -m campus_delivery_sim.analysis.study_plots
 ```
 
-結果は `outputs/study.json`、グラフは `outputs/traffic-completion.png` と `outputs/waiting-by-time.png` に出力します。日本語フォントを指定する場合は `study_plots` に `--font` でファイルを渡します。
+実行フォルダに `study.json` が保存されます。描画コマンドは最新の `study.json` を読み込み、同じフォルダに `traffic-completion.png` と `waiting-by-time.png` を保存します。日本語フォントを指定する場合は `study_plots` に `--font` でファイルを渡します。
 
 - **通行量の比較**では、各乱数シードの配達注文と来店者を共通にし、店舗付近の通過地点を1時間に何人通るかだけを変えます。既定の設定では配達注文が前半10件/時、後半12件/時、来店が14人/時、18人/時、調理能力が30件/時です。新規の注文・来店の受付は120分で終了し、通行は同じ量で観測終了の150分まで続きます。観測終了までに全配達注文の95%が完了することを目安とし、試行間のばらつきから求めた95%信頼区間の下限でも目安に達する最小の試験値を、別の乱数シードでも確認します。
 - **待ち時間の比較**では、受付中の配達注文を11件/時、来店を16人/時に固定し、比較で選んだ通行量を観測終了まで維持します。店舗のキューが空の状態から始め、最初の120分に受け付けた注文を15分・1時間単位に分けます。各注文を受付から30分追い、調理完了前、引受待ち、引受後から受渡までに費やした時間を集計します。30分で未完了の注文も、各段階でその時点までに費やした時間を平均に含めます。
@@ -194,7 +217,7 @@ python3.11 -m venv .venv
 .venv/bin/python -m campus_delivery_sim.analysis.errand_plots
 ```
 
-JSONは `outputs/errand-study.json` に出力します。図は `outputs/errand-by-time.png` と `outputs/errand-break-even.png` です。描画時に `--profile` と `--reward` を指定でき、時間帯別の図の料金は `--fee` で選べます。日本語フォントは `--font` で指定できます。
+実行フォルダに `errand-study.json` が保存されます。描画コマンドは最新の `errand-study.json` を読み込み、同じフォルダに `errand-by-time.png` と `errand-break-even.png` を保存します。描画時に `--profile` と `--reward` を指定でき、時間帯別の図の料金は `--fee` で選べます。日本語フォントは `--font` で指定できます。
 
 ### 感度分析と月間収支
 

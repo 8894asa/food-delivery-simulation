@@ -11,6 +11,7 @@ from statistics import mean
 
 from ..simulation.volunteer import VolunteerDay
 from ..volunteer_config import load_settings
+from .output_paths import create_run_dir
 from .volunteer_demand import arrivals, weights
 from .volunteer_finance import month_finance
 from .volunteer_metrics import Aggregate, columns, interval, paid, percentile, slice_day
@@ -297,7 +298,7 @@ def delta(row, reference, key):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path("scenarios/volunteer-courier.toml"))
-    parser.add_argument("--output-dir", type=Path, default=Path("docs/results/volunteer"))
+    parser.add_argument("--output-dir", type=Path, help="保存先。省略時は日付・連番のフォルダ")
     parser.add_argument("--trials", type=int, default=300)
     parser.add_argument("--seed", type=int, default=42000)
     parser.add_argument("--workers", type=int, default=1)
@@ -305,7 +306,6 @@ def main():
     settings = load_settings(args.config)
     if args.trials < settings.finance.business_days or args.trials % settings.finance.business_days:
         parser.error("--trials must be a positive multiple of the month length")
-    args.output_dir.mkdir(parents=True, exist_ok=True)
     jobs = [(settings, c, args.seed, args.trials) for c in conditions(settings)]
     results = defaultdict(list)
 
@@ -323,9 +323,12 @@ def main():
         collect(map(evaluate, jobs))
     postprocess(results, settings)
     results["finance-summary"] = list(finance_summary(results))
+    output = args.output_dir or create_run_dir()
+    tables = output / "tables"
+    tables.mkdir(parents=True, exist_ok=True)
     for name, rows in results.items():
         if rows:
-            write_csv(args.output_dir / f"{name}.csv", rows)
+            write_csv(tables / f"{name}.csv", rows)
     demand = []
     for column, date in enumerate(settings.demand["dates"]):
         regular = weights(settings, column)
@@ -334,13 +337,14 @@ def main():
             demand.append({"date": date, "start": clock(settings.service, slot * 30),
                            "sales_level": settings.demand["sales_levels"][slot][column], "ordinary_weight": r,
                            "delivery_alternative_weight": a})
-    write_csv(args.output_dir / "sales-weights.csv", demand)
-    write_csv(args.output_dir / "run.csv", [{"seed": args.seed, "days": args.trials, "conditions": len(jobs),
+    write_csv(tables / "sales-weights.csv", demand)
+    write_csv(tables / "run.csv", [{"seed": args.seed, "days": args.trials, "conditions": len(jobs),
                                             "business_days_per_month": settings.finance.business_days,
                                             **{f"walk_store_{campus}": minutes
                                                for campus, minutes in settings.routes["store"].items()},
                                             "pickup_minutes": settings.service["pickup"],
                                             "handoff_minutes": settings.service["handoff"]}])
+    print(f"保存先 {output}")
 
 
 if __name__ == "__main__":

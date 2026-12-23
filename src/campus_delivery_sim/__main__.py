@@ -2,10 +2,12 @@
 
 import argparse
 import json
+import sys
 from dataclasses import asdict, replace
 from pathlib import Path
 
 from .analysis.metrics import summarize
+from .analysis.output_paths import create_run_dir
 from .config import load_scenario
 from .simulation.arrivals import generate_inputs
 from .simulation.engine import simulate
@@ -17,14 +19,15 @@ def main() -> None:
     parser.add_argument("--mode", choices=("baseline", "with-passersby", "compare"), default="compare")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--extra-time-minutes", type=float, nargs="+", help="許容追加時間（分）")
-    parser.add_argument("--animation", type=Path, metavar="PATH.gif", help="全通行人の移動をGIFに出力")
+    parser.add_argument("--animation", type=Path, nargs="?", const=True, metavar="PATH.gif",
+                        help="移動をGIFに保存。パス省略時は日付・連番のフォルダ")
     args = parser.parse_args()
     if args.mode == "baseline" and args.extra_time_minutes is not None:
         parser.error("--extra-time-minutes は with-passersby と compare で使えます")
     if args.animation is not None:
         if args.mode != "with-passersby" or len(args.extra_time_minutes or []) > 1:
             parser.error("--animation は with-passersby の単独実行で使えます")
-        if args.animation.suffix.lower() != ".gif":
+        if isinstance(args.animation, Path) and args.animation.suffix.lower() != ".gif":
             parser.error("--animation の出力先の拡張子は .gif にしてください")
 
     try:
@@ -44,7 +47,9 @@ def main() -> None:
                 if args.animation is not None:
                     from .analysis.animation import save_passerby_animation
 
-                    save_passerby_animation(scenario, inputs, result, args.animation)
+                    animation_path = create_run_dir() / "passersby.gif" if args.animation is True else args.animation
+                    save_passerby_animation(scenario, inputs, result, animation_path)
+                    print(f"保存先 {animation_path}", file=sys.stderr)
                 results.append({
                     "mode": "with-passersby",
                     "extra_time_limit_minutes": limit,

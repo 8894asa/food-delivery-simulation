@@ -12,6 +12,7 @@ from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.colors import ListedColormap
 from matplotlib.ticker import PercentFormatter
 
+from .output_paths import latest_output
 from .study_plots import _style
 
 
@@ -310,6 +311,7 @@ def write_report(folder, data):
     prices = s["price-150-150-elastic"]
     more = s["short-econ-200-150"]
     control = data["run"][0]
+    months = int(control["days"]) // int(control["business_days_per_month"])
     base_rate = pct(base, "rate_within_deadline")
     campuses = {r["campus"]: r for r in data["campus"] if r["condition"] == "standard"}
     campus_keys = ("rokkodai1", "rokkodai2", "tsurukabuto1")
@@ -330,7 +332,7 @@ def write_report(folder, data):
     with PdfPages(folder / "report.pdf", metadata={"Title": "神戸大学 学内徒歩デリバリーの成立条件",
                                                   "Subject": "自由参加型配達員のシミュレーション"}) as pdf:
         fig = page(pdf, 1, "徒歩デリバリーの成立条件",
-                   f"{control['conditions']}条件・各{control['days']}日・独立15営業月  |  設定値に基づく試算")
+                   f"{control['conditions']}条件・各{control['days']}日・独立{months}営業月  |  設定値に基づく試算")
         statement = f"保守費2万円で全5基準を達成した条件は{len(conditions)}件"
         fig.text(.09, .808, statement, fontsize=19, color=BLUE, va="top")
         y = section(fig, .742, "3キャンパスでの可否と必要人数", [
@@ -487,18 +489,24 @@ def write_report(folder, data):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--results", type=Path, default=Path("docs/results/volunteer"))
+    parser.add_argument("--results", type=Path, help="分析結果のフォルダ。省略時は最新の徒歩配達の結果")
     parser.add_argument("--font", type=Path, help="Japanese font (.ttf or .ttc)")
     args = parser.parse_args()
     _style(args.font)
     plt.rcParams["pdf.fonttype"] = 42
     names = ("summary", "campus", "30min", "sales-weights", "duration-histogram", "courier-burden", "run", "finance-summary")
-    data = {name: read(args.results, name) for name in names}
+    try:
+        results = args.results or latest_output("tables/run.csv").parent.parent
+        tables = results / "tables" if (results / "tables").is_dir() else results
+        data = {name: read(tables, name) for name in names}
+    except OSError as error:
+        parser.error(str(error))
     data["s"] = {row["condition"]: row for row in data["summary"]}
     data["free"] = {row["condition"]: row for row in data["finance-summary"]
                     if num(row, "maintenance_yen") == 0 and num(row, "product_yen") == 0}
-    write_charts(args.results, data)
-    write_report(args.results, data)
+    write_charts(results, data)
+    write_report(results, data)
+    print(f"保存先 {results}")
 
 
 if __name__ == "__main__":

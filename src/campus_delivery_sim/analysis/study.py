@@ -12,6 +12,7 @@ from ..config import SimulationConfig, TrafficPeriod, load_scenario
 from ..models.order import DeliveryRequest
 from ..simulation.arrivals import generate_inputs
 from ..simulation.engine import simulate
+from .output_paths import create_run_dir
 
 TRAFFIC_LEVELS = (*range(5, 26, 5), 26, 27, 28, 29, *range(30, 70, 5), 75, 90, 105, 120, 150, 180, 240, 360, 600, 1000, 1500)
 TARGET = 0.95
@@ -169,7 +170,7 @@ def run_study(config: SimulationConfig, repeats: int) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path("scenarios/campus.toml"))
-    parser.add_argument("--output", type=Path, default=Path("outputs/study.json"))
+    parser.add_argument("--output", type=Path, help="出力ファイル。省略時は日付・連番のフォルダに保存")
     parser.add_argument("--repeats", type=int, default=500)
     args = parser.parse_args()
     if args.repeats < 2:
@@ -179,8 +180,10 @@ def main() -> None:
         if not config.periods or not any(period.delivery_orders_per_hour for period in config.periods):
             raise ValueError("配達注文の発生する時間帯が必要です")
         study = run_study(config, args.repeats)
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(study, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        output = args.output or create_run_dir() / "study.json"
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(study, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"保存先 {output}")
     except (OSError, TypeError, ValueError, KeyError, ZeroDivisionError) as error:
         parser.error(str(error))
 
