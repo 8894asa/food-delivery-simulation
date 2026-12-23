@@ -16,6 +16,7 @@ from ..errand_config import DayProfile, ErrandConfig, load_errand_config
 from ..simulation.arrivals import generate_inputs
 from ..simulation.errand import ErrandResult, MissReason, simulate_errands
 from .errand_finance import monthly_finance
+from .output_paths import create_run_dir
 
 BIN_MINUTES = 15
 KINDS = ("visitor", "passerby")
@@ -251,14 +252,16 @@ def main() -> None:
     parser.add_argument("--errand-config", type=Path, default=Path("scenarios/errand.toml"))
     parser.add_argument("--first-seed", type=int, default=42)
     parser.add_argument("--repeats", type=int, default=100)
-    parser.add_argument("--output", type=Path, default=Path("outputs/errand-study.json"))
+    parser.add_argument("--output", type=Path, help="出力ファイル。省略時は日付・連番のフォルダに保存")
     args = parser.parse_args()
     try:
         config = load_scenario(args.config)
         settings = load_errand_config(args.errand_config)
         study = run_study(config, settings, range(args.first_seed, args.first_seed + args.repeats))
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(study, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        output = args.output or create_run_dir() / "errand-study.json"
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(study, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"保存先 {output}")
     except (OSError, TypeError, ValueError, KeyError) as error:
         parser.error(str(error))
 

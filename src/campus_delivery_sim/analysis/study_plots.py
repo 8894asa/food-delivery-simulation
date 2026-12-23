@@ -12,6 +12,8 @@ matplotlib.use("Agg")
 from matplotlib import font_manager, pyplot as plt
 from matplotlib.ticker import PercentFormatter, StrMethodFormatter
 
+from .output_paths import latest_output
+
 INK = "#16243a"
 MUTED = "#4d6177"
 GRID = "#dce5ef"
@@ -143,13 +145,18 @@ def plot_wait(study: dict, destination: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, default=Path("outputs/study.json"))
+    parser.add_argument("--input", type=Path, help="分析結果のJSON。省略時は最新の該当結果")
     parser.add_argument("--font", type=Path, help="任意の日本語フォントファイル")
     args = parser.parse_args()
+    try:
+        source = args.input or latest_output("study.json")
+        study = json.loads(source.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
     _style(args.font)
-    study = json.loads(args.input.read_text(encoding="utf-8"))
-    plot_traffic(study, args.input.with_name("traffic-completion.png"))
-    plot_wait(study, args.input.with_name("waiting-by-time.png"))
+    plot_traffic(study, source.with_name("traffic-completion.png"))
+    plot_wait(study, source.with_name("waiting-by-time.png"))
+    print(f"保存先 {source.parent}")
 
 
 if __name__ == "__main__":

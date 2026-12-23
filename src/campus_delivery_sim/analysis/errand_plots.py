@@ -5,6 +5,7 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from .output_paths import latest_output
 from .study_plots import BLUE, GRID, ORANGE, TEAL, _style, plt
 
 MODE_LABELS = {False: "来店者のみ", True: "通行人も参加"}
@@ -91,14 +92,15 @@ def plot_finance(results: list[dict], destination: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, default=Path("outputs/errand-study.json"))
+    parser.add_argument("--input", type=Path, help="分析結果のJSON。省略時は最新の該当結果")
     parser.add_argument("--font", type=Path, help="任意の日本語フォントファイル")
     parser.add_argument("--profile", help="描画する日条件。省略時は最初の日条件")
     parser.add_argument("--reward", type=int, help="描画する報酬（円）。省略時は最初の報酬")
     parser.add_argument("--fee", type=int, help="時間帯別の図に使う代行料（円）。省略時は250円を優先")
     args = parser.parse_args()
     try:
-        study = json.loads(args.input.read_text(encoding="utf-8"))
+        source = args.input or latest_output("errand-study.json")
+        study = json.loads(source.read_text(encoding="utf-8"))
         first = study["results"][0]
         profile = first["profile"] if args.profile is None else args.profile
         reward = first["reward_yen"] if args.reward is None else args.reward
@@ -110,8 +112,9 @@ def main() -> None:
         if fee not in fees:
             raise ValueError("指定した代行料がありません")
         _style(args.font)
-        plot_time([row for row in results if row["fee_yen"] == fee], args.input.with_name("errand-by-time.png"))
-        plot_finance(results, args.input.with_name("errand-break-even.png"))
+        plot_time([row for row in results if row["fee_yen"] == fee], source.with_name("errand-by-time.png"))
+        plot_finance(results, source.with_name("errand-break-even.png"))
+        print(f"保存先 {source.parent}")
     except (OSError, ValueError, KeyError, IndexError) as error:
         parser.error(str(error))
 
