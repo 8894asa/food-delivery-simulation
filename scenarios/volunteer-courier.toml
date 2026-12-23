@@ -1,0 +1,112 @@
+# 神戸大学 バーガーキング。時刻は開店からの分。
+[service]
+opening = "10:00"
+ordering_end = 480
+observe_until = 510
+lunch_start = 90
+lunch_end = 210
+pickup = 0.5
+handoff = 0.5
+target = 20
+deadline = 30
+
+[demand]
+# 既存分析の転記。30分枠は行、11/2・11/4・11/5・11/6は列。
+sales_levels = [
+  [0, 1, 0, 1], [2, 0, 2, 1], [1, 1, 1, 1], [3, 4, 3, 4],
+  ["Peak", "Peak", "Peak", "Peak"], [5, 3, 5, 6], [4, 1, 4, 4], [1, 1, 1, 1],
+  [1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1], [1, 0, 1, 0],
+  [1, 1, 1, 1], [1, 0, 1, 1], [2, 1, 2, 1], [1, 1, 1, 2],
+]
+level_zero = 0.5
+level_peak = 7.0
+dates = ["11/2", "11/4", "11/5", "11/6"]
+destination_weights = { rokkodai1 = 12, rokkodai2 = 32, tsurukabuto1 = 10 }
+# 学食250円引きのあった資料は時間分布のみ。値は昼2時間あたりの発生期待値。
+ordinary_lunch = 100
+delivery_lunch = 10
+fee_200_multiplier = 0.5563380281690141
+# 昼・夕方に寄る別系列。昼2時間の期待件数は維持して再正規化。
+alternative_weights = [0.5, 0.5, 0.8, 1, 1.4, 1.4, 1, 0.8, 0.6, 0.6, 0.6, 0.6, 0.7, 0.8, 2, 2]
+
+# 店舗から受渡地点への往路（分）。利用者提供値。
+[routes.store]
+rokkodai1 = 18
+rokkodai2 = 7
+tsurukabuto1 = 14
+# 復路とキャンパス間は仮定。方向別に設定。
+[routes.rokkodai1]
+store = 23
+rokkodai2 = 15
+tsurukabuto1 = 27
+[routes.rokkodai2]
+store = 12
+rokkodai1 = 16
+tsurukabuto1 = 18
+[routes.tsurukabuto1]
+store = 23
+rokkodai1 = 28
+rokkodai2 = 20
+
+[supply]
+# 配達依頼が来る前の所在地。キャンパスなら経路表の復路を使う。
+origin_weights = { near_store = 65, rokkodai1 = 10, rokkodai2 = 15, tsurukabuto1 = 10 }
+near_store_minutes = [1, 5]
+response_minutes = [0.25, 1.25]
+availability = [0.12, 0.12, 0.12, 0.24, 0.24, 0.24, 0.24, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.18, 0.18, 0.12]
+retry_minutes = 1
+max_offer_wait = 18
+# 1日の参加枠。登録IDは月内で共通、毎日開始時に所在地と稼働枠を更新。
+max_trips = 3
+rejoin = 0.5
+rejoin_delay = 0
+accept150 = 0.4090909090909091
+accept200 = 0.6363636363636364
+# 上の数値は9/22、14/22を標準の仮定に採用。配達1回ごとの実測承諾率ではない。
+# 所在地からの拘束見込み時間に対する承諾の減衰。仮定。
+reference_minutes = 20
+accept_decay_per_minute = 0.025
+# 22/51は登録募集規模の参考値としてのみ使用。
+recruit_interest = 0.43137254901960786
+
+[kitchen]
+orders_per_hour = 90
+parallel = 2
+duration_cv = 0.25
+
+[operation]
+registered = 50
+fee = 200
+reward = 150
+max_batch = 2
+batch_wait = 2
+extra = 5
+cook = "before"
+admission = "none"
+
+[criteria]
+completion = 0.95
+target = 0.90
+deadline = 0.99
+ordinary_increase = 2
+monthly_balance = 0
+
+[finance]
+# 既存の scenarios/errand.toml の費用設定を継承。
+source = "errand.toml"
+maintenance = 20000
+product_values = [600, 800, 1000, 1200]
+
+[study]
+registration = [10, 20, 30, 50, 75, 100, 150, 200]
+ordinary = [50, 100, 150, 200]
+delivery = [5, 10, 15, 20, 30]
+capacities = [30, 60, 90, 120]
+walk_scale = [0.75, 1, 1.25]
+batch_sizes = [1, 2, 3, 4]
+batch_waits = [0, 2, 5, 10]
+extra = [3, 5, 10]
+fees = [150, 200]
+rewards = [150, 200]
+optimistic = { availability_scale = 1.6, acceptance_scale = 1.35, response_scale = 0.5, inbound_scale = 0.5, rejoin = 0.8, max_trips = 5 }
+pessimistic = { availability_scale = 0.5, acceptance_scale = 0.65, response_scale = 2, inbound_scale = 1.5, rejoin = 0.15, max_trips = 1 }
