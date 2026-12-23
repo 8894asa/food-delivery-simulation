@@ -4,7 +4,7 @@
 
 [報告書（PDF）](../results/errand/errand-simulation-report.pdf) · [分析結果の一覧](../results/errand/)
 
-[公開集計（JSON）](../results/errand/errand-visitors-only.json) · [感度分析（CSV）](../results/errand/errand-scenario-comparison.csv) · [初期試算](../results/errand/initial-summary.md)
+[公開集計（JSON）](../results/errand/errand-visitors-only.json) · [感度分析（CSV）](../results/errand/errand-scenario-comparison.csv) · [初期試算](../../archive/early-errand/initial-summary.md)
 
 [おつかい設定](../../scenarios/errand.toml) はバーガーキングを想定した仮想の単店舗です。学内の実測や店舗の加盟・許諾を前提としません。[おつかい用の地点設定](../../scenarios/errand-campus.toml) では店舗と1か所の受渡地点を同じエリアに置き、店舗から受渡地点までの徒歩時間を10分とします。来店者の本来の行き先も受渡地点です。
 

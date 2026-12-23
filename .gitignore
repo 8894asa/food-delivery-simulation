@@ -9,3 +9,6 @@ dist/
 .DS_Store
 outputs/*
 !outputs/.gitkeep
+
+# Local-only historical runs and experiments
+/archive/local/
